@@ -46,8 +46,6 @@ export function microcmsClient(): Client | null {
   return cached;
 }
 
-export const microcmsEnabled = Boolean(serviceDomain && apiKey);
-
 /**
  * microCMS 側のスキーマ（docs/microcms.md と合わせること）。
  * select フィールドは string[] で返る。

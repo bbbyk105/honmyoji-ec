@@ -7,7 +7,7 @@ import { PIECE_STATUS_OPTIONS } from "@/app/studio/options";
 import { getProduct } from "@/data/products";
 import { writeStatusIfUnchanged, writeStatusesIfUnchanged, type StoredStatus } from "@/lib/piece-status";
 import { revalidateCatalogPages } from "@/lib/revalidate-catalog";
-import { db, dbEnabled } from "@/lib/supabase";
+import { db } from "@/lib/supabase";
 import { LOGIN_LIMITS, clientIp, limitKey, recordSuccess, takeAttempt } from "@/lib/studio-guard";
 import { notifyStudio } from "@/lib/studio-notify";
 import {
@@ -329,8 +329,6 @@ export async function updateOrder(_prev: FormState, formData: FormData): Promise
   const memo = optional(formData, "memo");
 
   const patch: Record<string, unknown> = { status, tracking, memo };
-  // 「発送済み」を選んだ瞬間を発送日にする。すでに日付があるなら触らない。
-  if (status === "shipped") patch.shipped_at = new Date().toISOString();
   if (status !== "shipped") patch.shipped_at = null;
 
   const { error } = await client.from("orders").update(patch).eq("id", id);
@@ -339,13 +337,21 @@ export async function updateOrder(_prev: FormState, formData: FormData): Promise
     return { error: `保存できませんでした: ${error.message}` };
   }
 
+  // 「発送済み」を選んだ瞬間を発送日にする。すでに日付があるなら触らない。
+  if (status === "shipped") {
+    const { error: dateError } = await client
+      .from("orders")
+      .update({ shipped_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("shipped_at", null);
+    if (dateError) {
+      console.error("[studio] 発送日の記録に失敗", dateError);
+      return { error: `保存できませんでした: ${dateError.message}` };
+    }
+  }
+
   revalidatePath("/studio");
   revalidatePath("/studio/orders");
   revalidatePath(`/studio/orders/${id}`);
   return { saved: new Date().toISOString() };
-}
-
-/** 接続状態。ダッシュボードが「まだ接続されていない」と言うのに使う。 */
-export async function isDbConnected(): Promise<boolean> {
-  return dbEnabled;
 }

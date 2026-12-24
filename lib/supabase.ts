@@ -44,6 +44,3 @@ export function db(): PostgrestClient | null {
   });
   return cached;
 }
-
-/** 公開ページのキャッシュタグ。管理画面で保存したらこれを revalidate する。 */
-export const CATALOG_TAG = "catalog";
