@@ -103,7 +103,8 @@ try {
     throw new Error(`写しに ${leaked.join(", ")} が入っています。.gitignore を確かめてください`);
   }
 
-  run("npm", ["ci", "--no-audit", "--no-fund"]);
+  // sfw（Socket Firewall）が、既知のマルウェアを落とす前に止める。無いマシンではここで止まる
+  run("sfw", ["npm", "ci", "--no-audit", "--no-fund"]);
   const env = buildEnv();
   console.log(`ビルドに渡す値: ${Object.keys(env).join(", ") || "なし（作り置きのページはコード側の値になる）"}`);
   const checkout = workerHasSecret("STRIPE_SECRET_KEY");
