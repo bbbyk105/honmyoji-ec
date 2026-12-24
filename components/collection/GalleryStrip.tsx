@@ -39,7 +39,8 @@ export function GalleryStrip({ shots, offset = 0 }: { shots: Shot[]; offset?: nu
       card={82}
       until="md"
       gap={3}
-      trackClassName="-mx-5"
+      // 左右の余白（SHELL の px-4 sm:px-5）と揃える。大きいと画面ごと横に動く
+      trackClassName="-mx-4 sm:-mx-5"
     >
       {shots.map((shot, i) => (
         // スワイプの邪魔をしないよう、拡大は「触れた指が動かなかったとき」に開く
