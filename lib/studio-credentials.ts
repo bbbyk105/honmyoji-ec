@@ -38,9 +38,6 @@ const accounts = collect();
 
 export const credentialsConfigured = accounts.length > 0;
 
-/** 何人分の入館証があるか。ログイン画面には出さない（人数も手掛かりになる）。 */
-export const accountCount = accounts.length;
-
 /** ハッシュ化していないアカウントが混ざっているか。ログイン画面で移行を促すのに使う。 */
 export const passwordIsPlaintext = accounts.some((a) => !a.hash);
 
@@ -126,9 +123,4 @@ export function accountFingerprint(email: string): string | null {
 /** その指紋のアカウントが今も同じパスワードでいるか。 */
 export function isCurrentAccount(fingerprint: string): boolean {
   return accounts.some((a) => fingerprintOf(a) === fingerprint);
-}
-
-/** 真偽だけ要るとき。 */
-export function credentialsMatch(inputEmail: string, inputPassword: string): boolean {
-  return matchAccount(inputEmail, inputPassword) !== null;
 }

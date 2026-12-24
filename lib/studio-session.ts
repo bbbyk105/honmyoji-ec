@@ -33,7 +33,7 @@ const secret = process.env.STUDIO_SESSION_SECRET ?? "";
 /** 入館証と署名鍵が揃っているか。どれか欠けたら誰も入れない。 */
 export const studioConfigured = credentialsConfigured && Boolean(secret);
 
-export { passwordIsPlaintext, credentialsMatch, matchAccount } from "@/lib/studio-credentials";
+export { passwordIsPlaintext, matchAccount } from "@/lib/studio-credentials";
 
 function sign(payload: string): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
