@@ -195,7 +195,8 @@ stripe trigger checkout.session.completed
 カート → Check out
   → startCheckout()      在庫を**もう一度**見てから Checkout Session を作る
   → Stripe の決済画面     住所・電話・カード
-  → /checkout/thank-you   カートを空にするだけ。注文はここでは作らない
+  → /checkout/thank-you   支払い済みと確認できたら、完了と表示してカートを空にする（一つの決済につき一度）
+                         確認できなければ、もう一度払わないよう案内し、カートは残す。注文はここでは作らない
   → Webhook              ここで注文が確定する
        ├ orders に 1 行（stripe_session が unique なので再送されても二重にならない）
        ├ 買われた作品を sold_out に（一点物なので自動で在庫から下ろす）

@@ -59,14 +59,14 @@ export default async function ThankYouPage({
     }
   }
 
-  if (!paid) {
+  if (!paid || !sessionId) {
     return <Unconfirmed lang={lang ?? langFromAcceptLanguage((await headers()).get("accept-language"))} />;
   }
 
   if (lang === "ja") {
     return (
       <div className={`${SHELL} flex min-h-[78vh] items-center`}>
-        <ClearCart />
+        <ClearCart sessionId={sessionId} />
         {/* 和文は ch で測らない（DESIGN.md の Measure）。一行およそ 34 字 */}
         <section lang="ja" className="max-w-[560px] py-24">
           <p className="eyebrow font-jp">ご注文を承りました</p>
@@ -105,7 +105,7 @@ export default async function ThankYouPage({
 
   return (
     <div className={`${SHELL} flex min-h-[78vh] items-center`}>
-      <ClearCart />
+      <ClearCart sessionId={sessionId} />
       <section className="max-w-[54ch] py-24">
         <p className="eyebrow">Order received</p>
         <h1 className="mt-6 font-display text-display font-light text-ivory">
