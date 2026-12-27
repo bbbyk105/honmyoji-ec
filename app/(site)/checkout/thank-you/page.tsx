@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 import { Button } from "@/components/site/Button";
 import { SHELL } from "@/components/site/Shell";
-import { isLang, type Lang } from "@/lib/lang";
+import { isLang, langFromAcceptLanguage, type Lang } from "@/lib/lang";
 import { stripe } from "@/lib/stripe";
 import { ClearCart } from "./ClearCart";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Thank you",
+  title: "Your order",
   robots: { index: false, follow: false },
 };
 
@@ -25,8 +26,13 @@ const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
  * ここで注文を作らない —— 作るのは Webhook。客がこの画面まで戻ってこなくても
  * 注文は立っているし、この URL を後からもう一度開かれても二重にはならない。
  *
+ * 注文を承ったと言い、カートを空にするのは、**支払い済みだと Stripe で確かめられたときだけ**
+ * （Webhook と同じ `payment_status === "paid"`）。ID が無い・形が違う・未払い・取得に失敗、の
+ * どれでも `Unconfirmed` を出す —— 払えていないかもしれないし、払えているかもしれない。
+ *
  * 言語は決済を始めたときに決めたもの（決済の metadata.lang、`lib/lang.ts`）。確認メールと
  * 同じ言葉で書いてある（`lib/order-mail.ts` の `orderConfirmationMail`）。
+ * 決済を読めなかったときだけ、決済を始めるときと同じ決まりでブラウザの言語から決める。
  */
 export default async function ThankYouPage({
   searchParams,
@@ -37,18 +43,24 @@ export default async function ThankYouPage({
 
   let name: string | null = null;
   let email: string | null = null;
-  let lang: Lang = "en";
+  let lang: Lang | null = null;
+  let paid = false;
 
   const client = stripe();
   if (client && sessionId && SESSION_ID.test(sessionId)) {
     try {
       const session = await client.checkout.sessions.retrieve(sessionId);
+      paid = session.payment_status === "paid";
       name = session.customer_details?.name ?? null;
       email = session.customer_details?.email ?? null;
       if (isLang(session.metadata?.lang)) lang = session.metadata.lang;
     } catch (error) {
       console.error("[stripe] session の取得に失敗", error);
     }
+  }
+
+  if (!paid) {
+    return <Unconfirmed lang={lang ?? langFromAcceptLanguage((await headers()).get("accept-language"))} />;
   }
 
   if (lang === "ja") {
@@ -114,6 +126,48 @@ export default async function ThankYouPage({
 
         <div className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-4">
           <Button href="/collection">The collection</Button>
+          <Button href="/contact">Write to us</Button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * 支払いを確かめられなかったとき。払えたとも払えていないとも言い切らない。
+ * いちばん困るのは二度払うことなので、もう一度払わないことを先に書く。カートには触らない。
+ */
+function Unconfirmed({ lang }: { lang: Lang }) {
+  if (lang === "ja") {
+    return (
+      <div className={`${SHELL} flex min-h-[78vh] items-center`}>
+        <section lang="ja" className="max-w-[560px] py-24">
+          <h1 className="font-jp text-section font-light leading-[1.5] text-ivory">
+            お支払いを確認
+            <br />
+            できませんでした。
+          </h1>
+          <p className="mt-10 font-jp text-body leading-[2] text-bone">
+            お支払いの手続きをされた方は、もう一度お支払いにならないでください。お支払いが済んでいれば、ご注文の確認をメールでお送りします。メールが届かないときは、お問い合わせからお知らせください。こちらでお調べします。
+          </p>
+          <div className="mt-12">
+            <Button href="/contact">お問い合わせ</Button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`${SHELL} flex min-h-[78vh] items-center`}>
+      <section className="max-w-[54ch] py-24">
+        <h1 className="font-display text-section font-light text-ivory">We could not confirm your payment.</h1>
+        <p className="mt-10 font-sans text-body text-bone">
+          If you have been through checkout, please do not pay again. If your payment went through, we
+          will send the details of your order by email. If nothing arrives, write to us and we will look
+          into it.
+        </p>
+        <div className="mt-12">
           <Button href="/contact">Write to us</Button>
         </div>
       </section>
